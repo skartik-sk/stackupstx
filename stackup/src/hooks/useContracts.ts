@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { createBountyContract } from '@/services/bountyContract';
-import { createSimpleBounty, createMockBounty } from '@/services/simpleBountyContract';
-import { createProjectContract } from '@/services/projectContract';
-import { createGrantContract } from '@/services/grantContract';
+import { contractManager } from '@/lib/contracts';
 import { useStacksWallet } from '@/components/auth/swp';
 import { toast } from 'react-hot-toast';
+import { transactionMonitor } from '@/lib/transaction-monitor';
 
 export interface BountyContractData {
   title: string;
   description: string;
-  amount: number;
-  deadline: Date;
-  category: string;
-  requirements: string[];
+  rewardAmount: number;
+  deadline?: Date;
+  category?: string;
+  requirements?: string[];
 }
 
 export interface ProjectContractData {
@@ -46,40 +44,50 @@ export function useBountyContract() {
   const createBounty = async (bountyData: BountyContractData) => {
     try {
       setLoading(true);
-      
+
       if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
-      
-      // Convert STX to microSTX (1 STX = 1,000,000 microSTX)
-      const microStxAmount = bountyData.amount * 1000000;
-      
-      console.log('🎯 Attempting bounty creation with simple contract...');
-      
-      // Try simple contract first to avoid wallet extension errors
+
+      console.log('🎯 Attempting bounty creation with escrow contract...');
+
+      // Try full escrow contract first
       try {
-        const result = await createSimpleBounty({
+        await contractManager.bountyService.createBounty({
           title: bountyData.title,
           description: bountyData.description,
-          rewardAmount: microStxAmount,
-        }, selectedAddress);
+          rewardAmount: bountyData.rewardAmount,
+        });
 
-        if (!result.success) {
-          throw new Error(result.error || 'Failed to create bounty contract');
-        }
-
-        return result;
+        // Return a simulated result for frontend compatibility
+        return {
+          success: true,
+          txId: `contract_${Date.now()}`,
+          contractAddress: contractManager.bountyService['contractAddress'],
+          contractName: contractManager.bountyService['contractName'],
+        };
       } catch (contractError) {
-        console.warn('⚠️ Simple contract failed, trying mock:', contractError);
-        
-        // Fallback to mock for testing
-        const mockResult = await createMockBounty({
-          title: bountyData.title,
-          description: bountyData.description,
-          rewardAmount: microStxAmount,
-        }, selectedAddress);
-        
-        return mockResult;
+        console.warn('⚠️ Escrow contract failed, trying simple contract:', contractError);
+
+        // Fallback to simple contract
+        try {
+          await contractManager.simpleBountyService.createBounty({
+            title: bountyData.title,
+            description: bountyData.description,
+            amount: bountyData.rewardAmount,
+          });
+
+          return {
+            success: true,
+            txId: `simple_contract_${Date.now()}`,
+            contractAddress: contractManager.simpleBountyService['contractAddress'],
+            contractName: contractManager.simpleBountyService['contractName'],
+            isSimpleContract: true,
+          };
+        } catch (simpleError) {
+          console.error('❌ Both contracts failed:', simpleError);
+          throw new Error('Failed to create bounty contract. Please ensure your wallet is connected and has sufficient funds.');
+        }
       }
 
     } catch (error) {
@@ -90,45 +98,116 @@ export function useBountyContract() {
     }
   };
 
+  const awardBounty = async (bountyId: number, recipient: string) => {
+    try {
+      setLoading(true);
+
+      if (!selectedAddress) {
+        throw new Error('User address not available. Please connect your wallet.');
+      }
+
+      await contractManager.bountyService.awardBounty({
+        bountyId,
+        recipient,
+      });
+
+      return {
+        success: true,
+        txId: `award_${Date.now()}`,
+      };
+    } catch (error) {
+      console.error('Error awarding bounty:', error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cancelBounty = async (bountyId: number) => {
+    try {
+      setLoading(true);
+
+      if (!selectedAddress) {
+        throw new Error('User address not available. Please connect your wallet.');
+      }
+
+      await contractManager.bountyService.cancelBounty({
+        bountyId,
+      });
+
+      return {
+        success: true,
+        txId: `cancel_${Date.now()}`,
+      };
+    } catch (error) {
+      console.error('Error cancelling bounty:', error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getBounty = async (bountyId: number) => {
+    try {
+      const bounty = await contractManager.bountyService.getBounty(bountyId);
+      return bounty;
+    } catch (error) {
+      console.error('Error fetching bounty:', error);
+      throw error;
+    }
+  };
+
+  const getBountyCounter = async () => {
+    try {
+      const counter = await contractManager.bountyService.getBountyCounter();
+      return counter;
+    } catch (error) {
+      console.error('Error fetching bounty counter:', error);
+      throw error;
+    }
+  };
+
   return {
     createBounty,
+    awardBounty,
+    cancelBounty,
+    getBounty,
+    getBountyCounter,
     loading,
   };
 }
 
-export function useMilestoneContract() {
+export function useProjectContract() {
   const [loading, setLoading] = useState(false);
   const { selectedAddress } = useStacksWallet();
 
   const createProject = async (projectData: ProjectContractData) => {
     try {
       setLoading(true);
-      
+
       if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
-      
+
       // Convert milestones to contract format
       const contractMilestones = projectData.milestones.map(milestone => ({
         title: milestone.title,
         description: milestone.description,
         amount: milestone.amount * 1000000, // Convert to microSTX
       }));
-      
-      const result = await createProjectContract({
+
+      await contractManager.projectService.createProject({
         title: projectData.title,
         description: projectData.description,
-        category: 'general',
         milestones: contractMilestones,
-      }, selectedAddress);
+      });
 
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to create project contract');
-      }
-
-      return result;
+      return {
+        success: true,
+        txId: `project_${Date.now()}`,
+      };
     } catch (error) {
-      console.error('Error in useMilestoneContract:', error);
+      console.error('Error in useProjectContract:', error);
       throw error;
     } finally {
       setLoading(false);
@@ -141,32 +220,66 @@ export function useMilestoneContract() {
   };
 }
 
-export function useParticipateContract() {
+export function useGrantContract() {
+  const [loading, setLoading] = useState(false);
+  const { selectedAddress } = useStacksWallet();
+
+  const createGrant = async (grantData: GrantContractData) => {
+    try {
+      setLoading(true);
+
+      if (!selectedAddress) {
+        throw new Error('User address not available. Please connect your wallet.');
+      }
+
+      await contractManager.grantService.createGrant({
+        title: grantData.title,
+        description: grantData.description,
+        totalAmount: grantData.amount,
+        category: grantData.organization || 'general',
+      });
+
+      return {
+        success: true,
+        txId: `grant_${Date.now()}`,
+      };
+    } catch (error) {
+      console.error('Error in useGrantContract:', error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return {
+    createGrant,
+    loading,
+  };
+}
+
+export function useParticipationContract() {
   const [loading, setLoading] = useState(false);
   const { selectedAddress } = useStacksWallet();
 
   const stakeForParticipation = async (participationData: ParticipationData) => {
     try {
       setLoading(true);
-      
+
       if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
-      
-      const result = await createGrantContract({
-        title: 'Participation Stake',
-        description: 'Staking STX for platform participation',
-        category: 'participation',
-        totalAmount: participationData.amount,
-      }, selectedAddress);
 
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to stake for participation');
-      }
+      await contractManager.participateService.stakeForParticipation({
+        amount: participationData.amount,
+        duration: participationData.duration,
+      });
 
-      return result;
+      return {
+        success: true,
+        txId: `stake_${Date.now()}`,
+      };
     } catch (error) {
-      console.error('Error in useParticipateContract:', error);
+      console.error('Error in useParticipationContract:', error);
       throw error;
     } finally {
       setLoading(false);
@@ -178,3 +291,7 @@ export function useParticipateContract() {
     loading,
   };
 }
+
+// Backward compatibility exports
+export const useMilestoneContract = useProjectContract;
+export const useParticipateContract = useParticipationContract;

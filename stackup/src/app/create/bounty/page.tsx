@@ -112,14 +112,14 @@ export default function CreateBountyPage() {
       
       // Step 1: Create bounty on smart contract first
       toast.loading('Creating bounty escrow on blockchain...', { id: 'bounty-creation' })
-      
-      const contractResult = await createBounty({
+
+      const contractResult: any = await createBounty({
         title: formData.title,
         description: formData.description,
-        amount: Number(formData.amount),
+        rewardAmount: Number(formData.amount),
         deadline: deadlineDate,
         category: formData.category,
-        requirements: formData.requirements.split('\n').filter(req => req.trim()),
+        requirements: formData.requirements ? formData.requirements.split('\n').filter(req => req.trim()) : [],
       })
 
       if (!contractResult.success || !contractResult.txId) {

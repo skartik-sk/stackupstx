@@ -81,26 +81,20 @@ export class BountyContractService {
   async createBounty({
     title,
     description,
-    amount,
-    deadline,
-    category,
+    rewardAmount,
   }: {
     title: string;
     description: string;
-    amount: number;
-    deadline?: number; // Unix timestamp
-    category: string;
+    rewardAmount: number;
   }) {
     try {
       // Convert amount to microSTX (1 STX = 1,000,000 microSTX)
-      const amountInMicroSTX = amount * 1000000;
+      const amountInMicroSTX = rewardAmount * 1000000;
 
       const functionArgs = [
         stringUtf8CV(title),
         stringUtf8CV(description),
         uintCV(amountInMicroSTX),
-        ...(deadline ? [uintCV(deadline)] : []),
-        stringUtf8CV(category),
       ];
 
       const options = {
@@ -126,75 +120,71 @@ export class BountyContractService {
     }
   }
 
-  // Submit work for a bounty
-  async submitWork({
+  // Award bounty to a recipient
+  async awardBounty({
     bountyId,
-    submissionUrl,
-    description,
+    recipient,
   }: {
     bountyId: number;
-    submissionUrl: string;
-    description: string;
+    recipient: string;
   }) {
     try {
       const functionArgs = [
-        Cl.uint(bountyId),
-        Cl.stringUtf8(submissionUrl),
-        Cl.stringUtf8(description),
+        uintCV(bountyId),
+        standardPrincipalCV(recipient),
       ];
 
-      return new Promise((resolve, reject) => {
-        openContractCall({
-          contractAddress: this.contractAddress,
-          contractName: this.contractName,
-          functionName: 'submit-work',
-          functionArgs,
-          network: networkName,
-          postConditionMode: PostConditionMode.Allow,
-          onFinish: (data: any) => {
-            console.log('Work submission transaction:', data);
-            resolve(data);
-          },
-          onCancel: () => reject(new Error('User cancelled transaction')),
-        });
-      });
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'award-bounty',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Bounty award transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
     } catch (error) {
-      console.error('Error submitting work:', error);
+      console.error('Error awarding bounty:', error);
       throw error;
     }
   }
 
-  // Approve submission and release funds
-  async approveSubmission({
+  // Cancel bounty and refund creator
+  async cancelBounty({
     bountyId,
-    submissionId,
   }: {
     bountyId: number;
-    submissionId: number;
   }) {
     try {
-      const functionArgs = [
-        Cl.uint(bountyId),
-        Cl.uint(submissionId),
-      ];
+      const functionArgs = [uintCV(bountyId)];
 
-      return new Promise((resolve, reject) => {
-        openContractCall({
-          contractAddress: this.contractAddress,
-          contractName: this.contractName,
-          functionName: 'approve-submission',
-          functionArgs,
-          network: networkName,
-          postConditionMode: PostConditionMode.Allow,
-          onFinish: (data: any) => {
-            console.log('Approval transaction:', data);
-            resolve(data);
-          },
-          onCancel: () => reject(new Error('User cancelled transaction')),
-        });
-      });
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'cancel-bounty',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Bounty cancellation transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
     } catch (error) {
-      console.error('Error approving submission:', error);
+      console.error('Error cancelling bounty:', error);
       throw error;
     }
   }
@@ -206,7 +196,7 @@ export class BountyContractService {
         contractAddress: this.contractAddress,
         contractName: this.contractName,
         functionName: 'get-bounty',
-        functionArgs: [Cl.uint(bountyId)],
+        functionArgs: [uintCV(bountyId)],
         senderAddress: this.contractAddress,
         network,
       });
@@ -218,38 +208,192 @@ export class BountyContractService {
     }
   }
 
-  async getBountySubmissions(bountyId: number): Promise<any> {
+  async getBountyFunds(bountyId: number): Promise<any> {
     try {
       const response = await fetchCallReadOnlyFunction({
         contractAddress: this.contractAddress,
         contractName: this.contractName,
-        functionName: 'get-submissions',
-        functionArgs: [Cl.uint(bountyId)],
+        functionName: 'get-bounty-funds',
+        functionArgs: [uintCV(bountyId)],
         senderAddress: this.contractAddress,
         network,
       });
 
       return cvToValue(response);
     } catch (error) {
-      console.error('Error fetching submissions:', error);
+      console.error('Error fetching bounty funds:', error);
       throw error;
     }
   }
 
-  async getUserBounties(userAddress: string): Promise<any> {
+  async getBountyCounter(): Promise<any> {
     try {
       const response = await fetchCallReadOnlyFunction({
         contractAddress: this.contractAddress,
         contractName: this.contractName,
-        functionName: 'get-user-bounties',
-        functionArgs: [Cl.principal(userAddress)],
+        functionName: 'get-bounty-counter',
+        functionArgs: [],
         senderAddress: this.contractAddress,
         network,
       });
 
       return cvToValue(response);
     } catch (error) {
-      console.error('Error fetching user bounties:', error);
+      console.error('Error fetching bounty counter:', error);
+      throw error;
+    }
+  }
+
+  async getContractBalance(): Promise<any> {
+    try {
+      const response = await fetchCallReadOnlyFunction({
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'get-contract-balance',
+        functionArgs: [],
+        senderAddress: this.contractAddress,
+        network,
+      });
+
+      return cvToValue(response);
+    } catch (error) {
+      console.error('Error fetching contract balance:', error);
+      throw error;
+    }
+  }
+}
+
+// Contract service for simple bounty (testing contract)
+export class SimpleBountyContractService {
+  private static instance: SimpleBountyContractService;
+  private contractAddress: string;
+  private contractName: string;
+
+  constructor() {
+    const { address, name } = parseContractId(
+      process.env.NEXT_PUBLIC_SIMPLE_BOUNTY_CONTRACT || 'ST2Z0SKWX6JEAGAB51330CH4NB2RHDBVZME3DC18W.simple-bounty'
+    );
+    this.contractAddress = address;
+    this.contractName = name;
+  }
+
+  static getInstance(): SimpleBountyContractService {
+    if (!SimpleBountyContractService.instance) {
+      SimpleBountyContractService.instance = new SimpleBountyContractService();
+    }
+    return SimpleBountyContractService.instance;
+  }
+
+  // Create a simple bounty (without escrow)
+  async createBounty({
+    title,
+    description,
+    amount,
+  }: {
+    title: string;
+    description: string;
+    amount: number;
+  }) {
+    try {
+      const functionArgs = [
+        stringUtf8CV(title),
+        stringUtf8CV(description),
+        uintCV(amount),
+      ];
+
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'create-bounty',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Deny,
+        onFinish: (data: any) => {
+          console.log('Simple bounty creation transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
+    } catch (error) {
+      console.error('Error creating simple bounty:', error);
+      throw error;
+    }
+  }
+
+  // Award simple bounty
+  async awardBounty({
+    bountyId,
+    recipient,
+  }: {
+    bountyId: number;
+    recipient: string;
+  }) {
+    try {
+      const functionArgs = [
+        uintCV(bountyId),
+        standardPrincipalCV(recipient),
+      ];
+
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'award-bounty',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Simple bounty award transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
+    } catch (error) {
+      console.error('Error awarding simple bounty:', error);
+      throw error;
+    }
+  }
+
+  // Read-only functions
+  async getBounty(bountyId: number): Promise<any> {
+    try {
+      const response = await fetchCallReadOnlyFunction({
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'get-bounty',
+        functionArgs: [uintCV(bountyId)],
+        senderAddress: this.contractAddress,
+        network,
+      });
+
+      return cvToValue(response);
+    } catch (error) {
+      console.error('Error fetching simple bounty:', error);
+      throw error;
+    }
+  }
+
+  async getBountyCounter(): Promise<any> {
+    try {
+      const response = await fetchCallReadOnlyFunction({
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'get-bounty-counter',
+        functionArgs: [],
+        senderAddress: this.contractAddress,
+        network,
+      });
+
+      return cvToValue(response);
+    } catch (error) {
+      console.error('Error fetching simple bounty counter:', error);
       throw error;
     }
   }
@@ -723,12 +867,14 @@ export class ContractManager {
   private static instance: ContractManager;
 
   public bountyService: BountyContractService;
+  public simpleBountyService: SimpleBountyContractService;
   public grantService: GrantContractService;
   public projectService: ProjectContractService;
   public participateService: ParticipateContractService;
 
   constructor() {
     this.bountyService = BountyContractService.getInstance();
+    this.simpleBountyService = SimpleBountyContractService.getInstance();
     this.grantService = GrantContractService.getInstance();
     this.projectService = ProjectContractService.getInstance();
     this.participateService = ParticipateContractService.getInstance();
