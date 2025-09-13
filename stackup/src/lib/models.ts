@@ -235,6 +235,71 @@ const GrantSchema = new mongoose.Schema({
   timestamps: true
 })
 
+const ProjectSchema = new mongoose.Schema({
+  title: {
+    type: String,
+    required: true
+  },
+  description: {
+    type: String,
+    required: true
+  },
+  creatorAddress: {
+    type: String,
+    required: true
+  },
+  fundingGoal: {
+    type: Number,
+    required: true
+  },
+  currentFunding: {
+    type: Number,
+    default: 0
+  },
+  status: {
+    type: String,
+    enum: ['planning', 'active', 'completed', 'cancelled'],
+    default: 'planning'
+  },
+  category: {
+    type: String,
+    default: 'general'
+  },
+  skills: [String],
+  milestones: [{
+    title: String,
+    description: String,
+    amount: Number,
+    deliverables: [String],
+    deadline: Date,
+    completed: { type: Boolean, default: false },
+    completedAt: Date
+  }],
+  contributors: [{
+    address: String,
+    amount: Number,
+    timestamp: { type: Date, default: Date.now }
+  }],
+  applications: [{
+    applicantAddress: String,
+    proposal: String,
+    appliedAt: { type: Date, default: Date.now },
+    status: { type: String, enum: ['pending', 'accepted', 'rejected'], default: 'pending' }
+  }],
+  metadata: {
+    difficulty: { type: String, enum: ['beginner', 'intermediate', 'advanced'], default: 'intermediate' },
+    estimatedTime: String,
+    tags: [String],
+    requirements: [String]
+  },
+  viewCount: {
+    type: Number,
+    default: 0
+  }
+}, {
+  timestamps: true
+})
+
 const IdeaSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -342,4 +407,5 @@ IdeaSchema.index({ featured: -1 })
 export const User = mongoose.models.User || mongoose.model('User', UserSchema)
 export const Bounty = mongoose.models.Bounty || mongoose.model('Bounty', BountySchema)
 export const Grant = mongoose.models.Grant || mongoose.model('Grant', GrantSchema)
+export const Project = mongoose.models.Project || mongoose.model('Project', ProjectSchema)
 export const Idea = mongoose.models.Idea || mongoose.model('Idea', IdeaSchema)

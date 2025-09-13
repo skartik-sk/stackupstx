@@ -15,17 +15,21 @@ interface Project {
   _id: string;
   title: string;
   description: string;
-  creator: string;
+  creatorAddress: string;
   status: string;
-  tags: string[];
-  funding: number;
+  skills: string[];
+  currentFunding: number;
   fundingGoal: number;
-  contributors: number;
+  contributors: any[];
   createdAt: string;
-  category?: string;
+  category: string;
+  metadata?: {
+    tags?: string[];
+    difficulty?: string;
+  };
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://stackup-backend-omega.vercel.app';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -118,7 +122,7 @@ export default function ProjectsPage() {
   const totalFunding = projects.reduce((sum, project) => sum + (project.fundingGoal || 0), 0);
   const activeProjects = projects.filter(p => p.status === 'active').length;
   const completedProjects = projects.filter(p => p.status === 'completed').length;
-  const totalContributors = projects.reduce((sum, p) => sum + (p.contributors || 0), 0);
+  const totalContributors = projects.reduce((sum, p) => sum + (p.contributors?.length || 0), 0);
 
   return (
     <div className="min-h-screen bg-background">
@@ -231,14 +235,14 @@ export default function ProjectsPage() {
                   
                   <CardContent className="space-y-4">
                     <div className="flex flex-wrap gap-1">
-                      {project.tags.slice(0, 3).map((tag) => (
+                      {(project.skills || []).slice(0, 3).map((tag) => (
                         <Badge key={tag} variant="secondary" className="text-xs">
                           {tag}
                         </Badge>
                       ))}
-                      {project.tags.length > 3 && (
+                      {(project.skills || []).length > 3 && (
                         <Badge variant="secondary" className="text-xs">
-                          +{project.tags.length - 3}
+                          +{(project.skills || []).length - 3}
                         </Badge>
                       )}
                     </div>
@@ -247,19 +251,19 @@ export default function ProjectsPage() {
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-gray-600">Funding Progress</span>
                         <span className="font-semibold text-[#fc6431]">
-                          {(project.fundingGoal || 0) > 0 ? Math.round(((project.funding || 0) / (project.fundingGoal || 1)) * 100) : 0}%
+                          {(project.fundingGoal || 0) > 0 ? Math.round(((project.currentFunding || 0) / (project.fundingGoal || 1)) * 100) : 0}%
                         </span>
                       </div>
                       <div className="w-full bg-gray-200 rounded-full h-2">
                         <div 
                           className="bg-[#fc6431] h-2 rounded-full transition-all duration-300"
-                          style={{ 
-                            width: `${(project.fundingGoal || 0) > 0 ? Math.min(((project.funding || 0) / (project.fundingGoal || 1)) * 100, 100) : 0}%` 
+                          style={{
+                            width: `${(project.fundingGoal || 0) > 0 ? Math.min(((project.currentFunding || 0) / (project.fundingGoal || 1)) * 100, 100) : 0}%`
                           }}
                         ></div>
                       </div>
                       <div className="flex items-center justify-between text-sm text-gray-500">
-                        <span>{(project.funding || 0).toLocaleString()} STX</span>
+                        <span>{(project.currentFunding || 0).toLocaleString()} STX</span>
                         <span>Goal: {(project.fundingGoal || 0).toLocaleString()} STX</span>
                       </div>
                     </div>
@@ -267,7 +271,7 @@ export default function ProjectsPage() {
                     <div className="flex items-center justify-between text-sm text-gray-500">
                       <div className="flex items-center space-x-2">
                         <Users className="h-4 w-4" />
-                        <span>{project.contributors || 0} contributors</span>
+                        <span>{project.contributors?.length || 0} contributors</span>
                       </div>
                       <div className="flex items-center space-x-2">
                         <Calendar className="h-4 w-4" />
@@ -277,7 +281,7 @@ export default function ProjectsPage() {
 
                     <div className="pt-2 border-t border-gray-100">
                       <div className="flex items-center justify-between text-sm text-gray-500 mb-3">
-                        {project.creator ? project.creator.slice(0, 8) : ''}...
+                        {project.creatorAddress ? project.creatorAddress.slice(0, 8) : ''}...
                       </div>
                       
                       <Button asChild className="w-full bg-[#fc6431] hover:bg-[#e55a2b] text-white">
