@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createProjectContract, ProjectData, ProjectMilestone } from '@/services/projectContract';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 
 export interface ProjectContractData {
   title: string;
@@ -11,13 +11,13 @@ export interface ProjectContractData {
 
 export function useProjectContract() {
   const [loading, setLoading] = useState(false);
-  const { userAddress } = useWallet();
+  const { selectedAddress } = useStacksWallet();
 
   const createProject = async (projectData: ProjectContractData) => {
     try {
       setLoading(true);
       
-      if (!userAddress) {
+      if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
       
@@ -32,7 +32,7 @@ export function useProjectContract() {
         description: projectData.description,
         category: projectData.category,
         milestones: milestonesWithMicroSTX,
-      }, userAddress);
+      }, selectedAddress);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to create project contract');

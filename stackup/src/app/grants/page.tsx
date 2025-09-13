@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import Link from 'next/link';
 import { Search, Building, Calendar, DollarSign, Users } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -35,7 +35,7 @@ export default function GrantsPage() {
   const [filter, setFilter] = useState<'all' | 'open' | 'under-review' | 'approved' | 'rejected'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   
-  const { isAuthenticated, user } = useWallet();
+  const { isWalletConnected, selectedAddress } = useStacksWallet();
 
   // Fetch grants from backend
   const fetchGrants = async () => {
@@ -69,7 +69,7 @@ export default function GrantsPage() {
   }, [filter, searchTerm]);
 
   const handleApplyToGrant = async (grantId: string) => {
-    if (!isAuthenticated || !user) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first');
       return;
     }
@@ -83,7 +83,7 @@ export default function GrantsPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          address: user.stxAddress,
+          address: selectedAddress,
           proposal: 'Application submitted via UI',
         }),
       });
@@ -319,7 +319,7 @@ export default function GrantsPage() {
                           View Details
                         </Link>
                       </Button>
-                      {grant.status === 'open' && isAuthenticated && (
+                      {grant.status === 'open' && isWalletConnected && (
                         <Button
                           size="sm"
                           onClick={() => handleApplyToGrant(grant._id)}
@@ -329,7 +329,7 @@ export default function GrantsPage() {
                           {applying === grant._id ? 'Applying...' : 'Apply'}
                         </Button>
                       )}
-                      {!isAuthenticated && grant.status === 'open' && (
+                      {!isWalletConnected && grant.status === 'open' && (
                         <Button size="sm" variant="outline" className="flex-1" disabled>
                           Connect Wallet to Apply
                         </Button>

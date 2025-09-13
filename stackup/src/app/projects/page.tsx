@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import Link from 'next/link';
 import { Search, Users, Calendar, DollarSign, TrendingUp } from 'lucide-react';
 import { toast } from 'react-hot-toast';

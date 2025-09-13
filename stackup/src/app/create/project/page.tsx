@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,7 +18,7 @@ interface Milestone {
 }
 
 export default function CreateProjectPage() {
-  const { user, isAuthenticated } = useWallet();
+  const { selectedAddress, isWalletConnected } = useStacksWallet();
   const { createProject, loading } = useMilestoneContract();
   const router = useRouter();
   
@@ -69,7 +69,7 @@ export default function CreateProjectPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!isAuthenticated || !user) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first');
       return;
     }
@@ -96,7 +96,7 @@ export default function CreateProjectPage() {
         body: JSON.stringify({
           ...formData,
           milestones,
-          creatorAddress: user.stxAddress,
+          creatorAddress: selectedAddress,
           contractTxId: (contractResult as any)?.txId,
         }),
       });
@@ -264,7 +264,7 @@ export default function CreateProjectPage() {
               </Button>
               <Button
                 type="submit"
-                disabled={loading || !isAuthenticated}
+                disabled={loading || !isWalletConnected}
               >
                 {loading ? 'Creating...' : 'Create Project'}
               </Button>

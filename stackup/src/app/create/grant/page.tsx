@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Building, DollarSign, Calendar, Award, Wallet } from "lucide-react"
 import Link from "next/link"
-import { useWallet } from "@/contexts/WalletContextNew"
+import { useStacksWallet } from "@/components/auth/swp"
 import { useParticipateContract } from "@/hooks/useContracts"
 import { toast } from "react-hot-toast"
 import { useRouter } from "next/navigation"
@@ -55,7 +55,7 @@ const eligibilityOptions = [
 ]
 
 export default function CreateGrantPage() {
-  const { isAuthenticated, user, connectWallet } = useWallet()
+  const { isWalletConnected, selectedAddress, connectWallet } = useStacksWallet()
   const { stakeForParticipation, loading: stakingLoading } = useParticipateContract()
   const router = useRouter()
   const [creating, setCreating] = useState(false)
@@ -106,7 +106,7 @@ export default function CreateGrantPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!isAuthenticated || !user) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first')
       return
     }
@@ -139,7 +139,7 @@ export default function CreateGrantPage() {
         status: 'open' as const,
         category: formData.grantType,
         requirements: [formData.requirements, ...formData.eligibility],
-        creatorAddress: user.stxAddress,
+        creatorAddress: selectedAddress,
         focusAreas: formData.focusAreas,
         duration: formData.duration,
         startDate: formData.startDate,
@@ -228,7 +228,7 @@ export default function CreateGrantPage() {
 
         <form onSubmit={handleSubmit} className="max-w-4xl">
           {/* Wallet Connection Check */}
-          {!isAuthenticated && (
+          {!isWalletConnected && (
             <Card className="mb-6 border-orange-200 bg-orange-50">
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
@@ -251,13 +251,13 @@ export default function CreateGrantPage() {
           )}
 
           {/* Connected Wallet Info */}
-          {isAuthenticated && user && (
+          {isWalletConnected && selectedAddress && (
             <Card className="mb-6 border-green-200 bg-green-50">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                   <span className="text-green-800 text-sm font-medium">
-                    Connected as: {user.stxAddress}
+                    Connected as: {selectedAddress}
                   </span>
                 </div>
               </CardContent>
@@ -623,14 +623,14 @@ export default function CreateGrantPage() {
             </Button>
 
             {currentStep < totalSteps ? (
-              <Button type="button" onClick={nextStep} disabled={!isAuthenticated}>
+              <Button type="button" onClick={nextStep} disabled={!isWalletConnected}>
                 Next
               </Button>
             ) : (
               <Button 
                 type="submit" 
                 className="bg-primary hover:bg-primary/90"
-                disabled={!isAuthenticated || creating}
+                disabled={!isWalletConnected || creating}
               >
                 <Award className="h-4 w-4 mr-2" />
                 {creating ? 'Creating Grant...' : 'Submit Grant for Review'}

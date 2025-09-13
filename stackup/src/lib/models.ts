@@ -1,11 +1,66 @@
 import mongoose from 'mongoose'
 
 const UserSchema = new mongoose.Schema({
-  stxAddress: {
+  address: {
     type: String,
     required: true,
     unique: true,
     index: true
+  },
+  displayName: {
+    type: String
+  },
+  avatar: {
+    type: String
+  },
+  verified: {
+    wallet: {
+      type: Boolean,
+      default: true
+    },
+    github: {
+      type: Boolean,
+      default: false
+    },
+    twitter: {
+      type: Boolean,
+      default: false
+    }
+  },
+  profile: {
+    bio: String,
+    website: String,
+    github: String,
+    twitter: String
+  },
+  stats: {
+    bountiesCompleted: {
+      type: Number,
+      default: 0
+    },
+    projectsFunded: {
+      type: Number,
+      default: 0
+    },
+    grantsReceived: {
+      type: Number,
+      default: 0
+    },
+    ideasSubmitted: {
+      type: Number,
+      default: 0
+    }
+  },
+  applicationCount: {
+    type: Number,
+    default: 0
+  },
+  lastApplicationReset: {
+    type: Date,
+    default: Date.now
+  },
+  stxAddress: {
+    type: String
   },
   btcAddress: {
     type: String
@@ -62,7 +117,7 @@ const UserSchema = new mongoose.Schema({
   timestamps: true
 })
 
-const ProjectSchema = new mongoose.Schema({
+const BountySchema = new mongoose.Schema({
   title: {
     type: String,
     required: true
@@ -71,75 +126,110 @@ const ProjectSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  type: {
+  creatorAddress: {
     type: String,
-    enum: ['bounty', 'grant', 'project'],
     required: true
   },
-  creator: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+  workerAddress: {
+    type: String
+  },
+  amount: {
+    type: Number,
+    required: true
+  },
+  skills: [String],
+  status: {
+    type: String,
+    enum: ['open', 'in_progress', 'completed', 'cancelled'],
+    default: 'open'
+  },
+  contractBountyId: {
+    type: Number
+  },
+  deadline: {
+    type: Date
+  },
+  applications: [{
+    applicantAddress: String,
+    proposal: String,
+    appliedAt: { type: Date, default: Date.now },
+    status: { type: String, enum: ['pending', 'accepted', 'rejected'], default: 'pending' }
+  }],
+  submissions: [{
+    submitterAddress: String,
+    submissionUrl: String,
+    description: String,
+    submittedAt: { type: Date, default: Date.now }
+  }],
+  metadata: {
+    category: String,
+    difficulty: { type: String, enum: ['beginner', 'intermediate', 'advanced'] },
+    estimatedHours: Number
+  }
+}, {
+  timestamps: true
+})
+
+const GrantSchema = new mongoose.Schema({
+  title: {
+    type: String,
+    required: true
+  },
+  description: {
+    type: String,
     required: true
   },
   creatorAddress: {
     type: String,
     required: true
   },
-  budget: {
+  fundingGoal: {
     type: Number,
     required: true
   },
-  currency: {
-    type: String,
-    default: 'STX'
+  currentFunding: {
+    type: Number,
+    default: 0
   },
   status: {
     type: String,
-    enum: ['draft', 'live', 'in_progress', 'completed', 'cancelled', 'paused'],
-    default: 'draft'
+    enum: ['open', 'funded', 'in_progress', 'completed', 'cancelled'],
+    default: 'open'
+  },
+  deadline: {
+    type: Date
+  },
+  category: {
+    type: String,
+    required: true
   },
   skills: [String],
-  requirements: [String],
-  deliverables: [String],
-  deadline: Date,
   milestones: [{
     title: String,
     description: String,
     amount: Number,
+    deliverables: [String],
     deadline: Date,
     completed: { type: Boolean, default: false },
-    completedAt: Date,
-    completedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+    completedAt: Date
+  }],
+  supporters: [{
+    address: String,
+    amount: Number,
+    supportedAt: { type: Date, default: Date.now }
   }],
   applications: [{
-    applicant: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     applicantAddress: String,
     proposal: String,
-    budget: Number,
-    timeline: String,
-    portfolioLinks: [String],
     appliedAt: { type: Date, default: Date.now },
     status: { type: String, enum: ['pending', 'accepted', 'rejected'], default: 'pending' }
   }],
-  selectedWinner: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  },
-  selectedWinnerAddress: String,
-  contractAddress: String,
-  transactionId: String,
-  escrowReleased: {
-    type: Boolean,
-    default: false
-  },
-  tags: [String],
-  featured: {
-    type: Boolean,
-    default: false
-  },
-  views: {
-    type: Number,
-    default: 0
+  metadata: {
+    category: String,
+    difficulty: { type: String, enum: ['beginner', 'intermediate', 'advanced'] },
+    estimatedTime: String,
+    tags: [String],
+    requirements: [String]
   }
 }, {
   timestamps: true
@@ -154,46 +244,62 @@ const IdeaSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  creator: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },
   creatorAddress: {
     type: String,
     required: true
+  },
+  status: {
+    type: String,
+    enum: ['draft', 'published', 'in_development', 'completed', 'archived'],
+    default: 'published'
   },
   category: {
     type: String,
     required: true
   },
   tags: [String],
-  estimatedBudget: {
-    min: Number,
-    max: Number
-  },
-  timeframe: String,
-  requiredSkills: [String],
-  votes: [{
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    userAddress: String,
-    type: { type: String, enum: ['up', 'down'] },
+  upvotes: [{
+    voterAddress: String,
     votedAt: { type: Date, default: Date.now }
   }],
+  downvotes: [{
+    voterAddress: String,
+    votedAt: { type: Date, default: Date.now }
+  }],
+  implementationProjects: [{
+    projectId: String,
+    status: { type: String, enum: ['planned', 'in_progress', 'completed'] }
+  }],
+  viewCount: {
+    type: Number,
+    default: 0
+  },
+  featured: {
+    type: Boolean,
+    default: false
+  },
   comments: [{
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    userAddress: String,
+    authorAddress: String,
     content: String,
     createdAt: { type: Date, default: Date.now }
   }],
-  status: {
-    type: String,
-    enum: ['open', 'in_development', 'completed', 'abandoned'],
-    default: 'open'
-  },
-  convertedToProject: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Project'
+  collaborators: [{
+    address: String,
+    role: String,
+    joinedAt: { type: Date, default: Date.now }
+  }],
+  resources: [{
+    title: String,
+    url: String,
+    type: { type: String, enum: ['link', 'document', 'image'] },
+    addedAt: { type: Date, default: Date.now }
+  }],
+  metadata: {
+    difficulty: { type: String, enum: ['beginner', 'intermediate', 'advanced'] },
+    estimatedTime: String,
+    requiredSkills: [String],
+    marketPotential: { type: String, enum: ['low', 'medium', 'high'] },
+    feasibility: { type: String, enum: ['low', 'medium', 'high'] }
   }
 }, {
   timestamps: true
@@ -203,18 +309,37 @@ const IdeaSchema = new mongoose.Schema({
 UserSchema.index({ stxAddress: 1 })
 UserSchema.index({ stackerScore: -1 })
 UserSchema.index({ totalEarned: -1 })
+UserSchema.index({ 'stats.bountiesCompleted': -1 })
+UserSchema.index({ 'stats.projectsFunded': -1 })
+UserSchema.index({ 'stats.grantsReceived': -1 })
+UserSchema.index({ 'stats.ideasSubmitted': -1 })
 
-ProjectSchema.index({ type: 1, status: 1 })
-ProjectSchema.index({ creator: 1 })
-ProjectSchema.index({ createdAt: -1 })
-ProjectSchema.index({ deadline: 1 })
-ProjectSchema.index({ skills: 1 })
+BountySchema.index({ status: 1 })
+BountySchema.index({ creatorAddress: 1 })
+BountySchema.index({ createdAt: -1 })
+BountySchema.index({ deadline: 1 })
+BountySchema.index({ skills: 1 })
+BountySchema.index({ 'metadata.category': 1 })
+BountySchema.index({ 'metadata.difficulty': 1 })
 
-IdeaSchema.index({ creator: 1 })
+GrantSchema.index({ status: 1 })
+GrantSchema.index({ creatorAddress: 1 })
+GrantSchema.index({ createdAt: -1 })
+GrantSchema.index({ deadline: 1 })
+GrantSchema.index({ skills: 1 })
+GrantSchema.index({ category: 1 })
+GrantSchema.index({ fundingGoal: -1 })
+
+IdeaSchema.index({ creatorAddress: 1 })
 IdeaSchema.index({ category: 1 })
 IdeaSchema.index({ createdAt: -1 })
 IdeaSchema.index({ tags: 1 })
+IdeaSchema.index({ status: 1 })
+IdeaSchema.index({ 'metadata.difficulty': 1 })
+IdeaSchema.index({ viewCount: -1 })
+IdeaSchema.index({ featured: -1 })
 
 export const User = mongoose.models.User || mongoose.model('User', UserSchema)
-export const Project = mongoose.models.Project || mongoose.model('Project', ProjectSchema)
+export const Bounty = mongoose.models.Bounty || mongoose.model('Bounty', BountySchema)
+export const Grant = mongoose.models.Grant || mongoose.model('Grant', GrantSchema)
 export const Idea = mongoose.models.Idea || mongoose.model('Idea', IdeaSchema)

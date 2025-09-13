@@ -3,7 +3,7 @@ import { createBountyContract } from '@/services/bountyContract';
 import { createSimpleBounty, createMockBounty } from '@/services/simpleBountyContract';
 import { createProjectContract } from '@/services/projectContract';
 import { createGrantContract } from '@/services/grantContract';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import { toast } from 'react-hot-toast';
 
 export interface BountyContractData {
@@ -41,13 +41,13 @@ export interface ParticipationData {
 
 export function useBountyContract() {
   const [loading, setLoading] = useState(false);
-  const { userAddress } = useWallet();
+  const { selectedAddress } = useStacksWallet();
 
   const createBounty = async (bountyData: BountyContractData) => {
     try {
       setLoading(true);
       
-      if (!userAddress) {
+      if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
       
@@ -62,7 +62,7 @@ export function useBountyContract() {
           title: bountyData.title,
           description: bountyData.description,
           rewardAmount: microStxAmount,
-        }, userAddress);
+        }, selectedAddress);
 
         if (!result.success) {
           throw new Error(result.error || 'Failed to create bounty contract');
@@ -77,7 +77,7 @@ export function useBountyContract() {
           title: bountyData.title,
           description: bountyData.description,
           rewardAmount: microStxAmount,
-        }, userAddress);
+        }, selectedAddress);
         
         return mockResult;
       }
@@ -98,13 +98,13 @@ export function useBountyContract() {
 
 export function useMilestoneContract() {
   const [loading, setLoading] = useState(false);
-  const { userAddress } = useWallet();
+  const { selectedAddress } = useStacksWallet();
 
   const createProject = async (projectData: ProjectContractData) => {
     try {
       setLoading(true);
       
-      if (!userAddress) {
+      if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
       
@@ -120,7 +120,7 @@ export function useMilestoneContract() {
         description: projectData.description,
         category: 'general',
         milestones: contractMilestones,
-      }, userAddress);
+      }, selectedAddress);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to create project contract');
@@ -143,13 +143,13 @@ export function useMilestoneContract() {
 
 export function useParticipateContract() {
   const [loading, setLoading] = useState(false);
-  const { userAddress } = useWallet();
+  const { selectedAddress } = useStacksWallet();
 
   const stakeForParticipation = async (participationData: ParticipationData) => {
     try {
       setLoading(true);
       
-      if (!userAddress) {
+      if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
       
@@ -158,7 +158,7 @@ export function useParticipateContract() {
         description: 'Staking STX for platform participation',
         category: 'participation',
         totalAmount: participationData.amount,
-      }, userAddress);
+      }, selectedAddress);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to stake for participation');

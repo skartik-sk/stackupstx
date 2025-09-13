@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import { createSimpleBounty, createMockBounty } from '@/services/simpleBountyContract';
 import { toast } from 'react-hot-toast';
 
 export function WalletDiagnostic() {
-  const { isConnected, userAddress, connectWallet, userData } = useWallet();
+  const { isWalletConnected, selectedAddress, connectWallet } = useStacksWallet();
   const [testing, setTesting] = useState(false);
   const [results, setResults] = useState<any[]>([]);
 
@@ -18,11 +18,11 @@ export function WalletDiagnostic() {
   };
 
   const testWalletConnection = async () => {
-    addResult('Wallet Connection', isConnected, { userAddress, hasUserData: !!userData });
+    addResult('Wallet Connection', isWalletConnected, { selectedAddress, hasUserData: !!selectedAddress });
   };
 
   const testSimpleContract = async () => {
-    if (!userAddress) {
+    if (!selectedAddress) {
       addResult('Simple Contract', false, { error: 'No wallet address' });
       return;
     }
@@ -33,7 +33,7 @@ export function WalletDiagnostic() {
         title: 'Test Bounty',
         description: 'This is a test bounty to check contract integration',
         rewardAmount: 1000000, // 1 STX in microSTX
-      }, userAddress);
+      }, selectedAddress);
 
       addResult('Simple Contract', result.success, result);
       
@@ -51,7 +51,7 @@ export function WalletDiagnostic() {
   };
 
   const testMockContract = async () => {
-    if (!userAddress) {
+    if (!selectedAddress) {
       addResult('Mock Contract', false, { error: 'No wallet address' });
       return;
     }
@@ -62,7 +62,7 @@ export function WalletDiagnostic() {
         title: 'Test Mock Bounty',
         description: 'This is a mock test',
         rewardAmount: 1000000,
-      }, userAddress);
+      }, selectedAddress);
 
       addResult('Mock Contract', result.success, result);
       toast.success('Mock contract test completed!');
@@ -86,11 +86,11 @@ export function WalletDiagnostic() {
         <div className="flex items-center justify-between p-3 border rounded">
           <div>
             <span className="font-medium">Wallet Status: </span>
-            <Badge variant={isConnected ? "default" : "secondary"}>
-              {isConnected ? 'Connected' : 'Disconnected'}
+            <Badge variant={isWalletConnected ? "default" : "secondary"}>
+              {isWalletConnected ? 'Connected' : 'Disconnected'}
             </Badge>
           </div>
-          {!isConnected && (
+          {!isWalletConnected && (
             <Button onClick={connectWallet} size="sm">
               Connect Wallet
             </Button>
@@ -98,10 +98,10 @@ export function WalletDiagnostic() {
         </div>
 
         {/* User Address */}
-        {userAddress && (
+        {selectedAddress && (
           <div className="p-3 border rounded bg-muted/50">
             <span className="font-medium">Address: </span>
-            <code className="text-sm">{userAddress}</code>
+            <code className="text-sm">{selectedAddress}</code>
           </div>
         )}
 
@@ -114,7 +114,7 @@ export function WalletDiagnostic() {
             onClick={testSimpleContract} 
             variant="outline" 
             size="sm"
-            disabled={!isConnected || testing}
+            disabled={!isWalletConnected || testing}
           >
             {testing ? 'Testing...' : 'Test Simple Contract'}
           </Button>
@@ -122,7 +122,7 @@ export function WalletDiagnostic() {
             onClick={testMockContract} 
             variant="outline" 
             size="sm"
-            disabled={!isConnected || testing}
+            disabled={!isWalletConnected || testing}
           >
             Test Mock Contract
           </Button>

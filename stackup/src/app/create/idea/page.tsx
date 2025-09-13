@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Sparkles, Brain, Target, Users, Lightbulb, TrendingUp, Shield, Wallet } from "lucide-react"
 import Link from "next/link"
-import { useWallet } from "@/contexts/WalletContextNew"
+import { useStacksWallet } from "@/components/auth/swp"
 import { useParticipateContract } from "@/hooks/useContracts"
 import { toast } from "react-hot-toast"
 import { useRouter } from "next/navigation"
@@ -51,7 +51,7 @@ const implementationTimeOptions = [
 ]
 
 export default function CreateIdeaPage() {
-  const { isAuthenticated, user, connectWallet } = useWallet()
+  const { isWalletConnected, selectedAddress, connectWallet } = useStacksWallet()
   const { stakeForParticipation, loading: stakingLoading } = useParticipateContract()
   const router = useRouter()
   
@@ -89,7 +89,7 @@ export default function CreateIdeaPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!isAuthenticated || !user) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first')
       return
     }
@@ -122,7 +122,7 @@ export default function CreateIdeaPage() {
         problem: formData.problem,
         solution: formData.solution,
         category: formData.category,
-        creator: user.stxAddress,
+        creator: selectedAddress,
         targetAudience: formData.targetAudience,
         implementationTime: formData.implementationTime,
         technicalRequirements: formData.technicalRequirements,
@@ -201,7 +201,7 @@ export default function CreateIdeaPage() {
 
         <form onSubmit={handleSubmit} className="max-w-4xl">
           {/* Wallet Connection Check */}
-          {!isAuthenticated && (
+          {!isWalletConnected && (
             <Card className="mb-6 border-orange-200 bg-orange-50">
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
@@ -225,13 +225,13 @@ export default function CreateIdeaPage() {
           )}
 
           {/* Connected Wallet Info */}
-          {isAuthenticated && user && (
+          {isWalletConnected && selectedAddress && (
             <Card className="mb-6 border-green-200 bg-green-50">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                   <span className="text-green-800 text-sm font-medium">
-                    Connected as: {user.stxAddress}
+                    Connected as: {selectedAddress}
                   </span>
                 </div>
               </CardContent>
@@ -510,7 +510,7 @@ export default function CreateIdeaPage() {
               <Button 
                 type="button" 
                 onClick={nextStep} 
-                disabled={!isAuthenticated}
+                disabled={!isWalletConnected}
                 className="bg-[#fc6431] hover:bg-[#e55a2b] text-white"
               >
                 Next
@@ -519,7 +519,7 @@ export default function CreateIdeaPage() {
               <Button 
                 type="submit" 
                 className="bg-[#fc6431] hover:bg-[#e55a2b] text-white"
-                disabled={!isAuthenticated || creating}
+                disabled={!isWalletConnected || creating}
               >
                 {creating ? 'Submitting Idea...' : 'Submit Idea'}
               </Button>

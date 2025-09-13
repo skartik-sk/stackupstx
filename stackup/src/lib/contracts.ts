@@ -12,9 +12,10 @@ import { STACKS_TESTNET, STACKS_MAINNET } from '@stacks/network';
 import { openContractCall } from '@stacks/connect';
 
 // Contract addresses and names from your environment
-const BOUNTY_CONTRACT = process.env.NEXT_PUBLIC_BOUNTY_CONTRACT || 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM.bounty-escrow';
-const MILESTONE_CONTRACT = process.env.NEXT_PUBLIC_PROJECT_CONTRACT || 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM.milestone-escrow';
-const PARTICIPATE_CONTRACT = process.env.NEXT_PUBLIC_PARTICIPATE_CONTRACT || 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM.participate-stake';
+const BOUNTY_CONTRACT = process.env.NEXT_PUBLIC_BOUNTY_CONTRACT || 'ST2Z0SKWX6JEAGAB51330CH4NB2RHDBVZME3DC18W.stackup-bounty-escrow';
+const GRANT_CONTRACT = process.env.NEXT_PUBLIC_GRANT_CONTRACT || 'ST2Z0SKWX6JEAGAB51330CH4NB2RHDBVZME3DC18W.stackup-grant-escrow';
+const PROJECT_CONTRACT = process.env.NEXT_PUBLIC_PROJECT_CONTRACT || 'ST2Z0SKWX6JEAGAB51330CH4NB2RHDBVZME3DC18W.stackup-project-escrow';
+const PARTICIPATE_CONTRACT = process.env.NEXT_PUBLIC_PARTICIPATE_CONTRACT || 'ST2Z0SKWX6JEAGAB51330CH4NB2RHDBVZME3DC18W.stackup-participation-manager';
 
 // Network configuration
 const network = process.env.NEXT_PUBLIC_STACKS_NETWORK === 'mainnet' 
@@ -83,37 +84,32 @@ export class BountyContractService {
     amount,
     deadline,
     category,
-    requirements,
   }: {
     title: string;
     description: string;
     amount: number;
-    deadline: number; // Unix timestamp
+    deadline?: number; // Unix timestamp
     category: string;
-    requirements: string[];
   }) {
     try {
       // Convert amount to microSTX (1 STX = 1,000,000 microSTX)
       const amountInMicroSTX = amount * 1000000;
-      
+
       const functionArgs = [
         stringUtf8CV(title),
         stringUtf8CV(description),
         uintCV(amountInMicroSTX),
-        uintCV(deadline),
+        ...(deadline ? [uintCV(deadline)] : []),
         stringUtf8CV(category),
-        Cl.list(requirements.map(req => stringUtf8CV(req))),
       ];
 
-      // Create post condition to ensure the caller can transfer the STX amount
-      // This follows the Stacks.js documentation patterns
       const options = {
         contractAddress: this.contractAddress,
         contractName: this.contractName,
         functionName: 'create-bounty',
         functionArgs,
         network,
-        postConditionMode: PostConditionMode.Deny, // Require post conditions for security
+        postConditionMode: PostConditionMode.Deny,
         onFinish: (data: any) => {
           console.log('Bounty creation transaction:', data);
           return data;
@@ -259,26 +255,183 @@ export class BountyContractService {
   }
 }
 
-// Contract service for milestones
-export class MilestoneContractService {
-  private static instance: MilestoneContractService;
+// Contract service for grants
+export class GrantContractService {
+  private static instance: GrantContractService;
   private contractAddress: string;
   private contractName: string;
 
   constructor() {
-    const { address, name } = parseContractId(MILESTONE_CONTRACT);
+    const { address, name } = parseContractId(GRANT_CONTRACT);
     this.contractAddress = address;
     this.contractName = name;
   }
 
-  static getInstance(): MilestoneContractService {
-    if (!MilestoneContractService.instance) {
-      MilestoneContractService.instance = new MilestoneContractService();
+  static getInstance(): GrantContractService {
+    if (!GrantContractService.instance) {
+      GrantContractService.instance = new GrantContractService();
     }
-    return MilestoneContractService.instance;
+    return GrantContractService.instance;
   }
 
-  // Create project with milestones
+  // Create a new grant using Stacks Connect
+  async createGrant({
+    title,
+    description,
+    totalAmount,
+    deadline,
+    category,
+  }: {
+    title: string;
+    description: string;
+    totalAmount: number;
+    deadline?: number;
+    category: string;
+  }) {
+    try {
+      // Convert amount to microSTX
+      const amountInMicroSTX = totalAmount * 1000000;
+
+      const functionArgs = [
+        stringUtf8CV(title),
+        stringUtf8CV(description),
+        uintCV(amountInMicroSTX),
+        ...(deadline ? [uintCV(deadline)] : []),
+        stringUtf8CV(category),
+      ];
+
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'create-grant',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Deny,
+        onFinish: (data: any) => {
+          console.log('Grant creation transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
+    } catch (error) {
+      console.error('Error creating grant:', error);
+      throw error;
+    }
+  }
+
+  // Select recipient for grant
+  async selectRecipient({
+    grantId,
+    recipientAddress,
+  }: {
+    grantId: number;
+    recipientAddress: string;
+  }) {
+    try {
+      const functionArgs = [
+        uintCV(grantId),
+        standardPrincipalCV(recipientAddress),
+      ];
+
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'select-recipient',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Recipient selection transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
+    } catch (error) {
+      console.error('Error selecting recipient:', error);
+      throw error;
+    }
+  }
+
+  // Approve grant completion
+  async approveCompletion({
+    grantId,
+  }: {
+    grantId: number;
+  }) {
+    try {
+      const functionArgs = [uintCV(grantId)];
+
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'approve-completion',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Completion approval transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
+    } catch (error) {
+      console.error('Error approving completion:', error);
+      throw error;
+    }
+  }
+
+  // Read-only functions
+  async getGrant(grantId: number): Promise<any> {
+    try {
+      const response = await fetchCallReadOnlyFunction({
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'get-grant',
+        functionArgs: [uintCV(grantId)],
+        senderAddress: this.contractAddress,
+        network,
+      });
+
+      return cvToValue(response);
+    } catch (error) {
+      console.error('Error fetching grant:', error);
+      throw error;
+    }
+  }
+}
+
+// Contract service for projects
+export class ProjectContractService {
+  private static instance: ProjectContractService;
+  private contractAddress: string;
+  private contractName: string;
+
+  constructor() {
+    const { address, name } = parseContractId(PROJECT_CONTRACT);
+    this.contractAddress = address;
+    this.contractName = name;
+  }
+
+  static getInstance(): ProjectContractService {
+    if (!ProjectContractService.instance) {
+      ProjectContractService.instance = new ProjectContractService();
+    }
+    return ProjectContractService.instance;
+  }
+
+  // Create a new project with milestones
   async createProject({
     title,
     description,
@@ -290,16 +443,16 @@ export class MilestoneContractService {
       title: string;
       description: string;
       amount: number;
-      deadline: number;
+      deadline?: number;
     }>;
   }) {
     try {
-      const milestoneArgs = milestones.map(milestone => 
+      const milestoneArgs = milestones.map(milestone =>
         Cl.tuple({
           title: Cl.stringUtf8(milestone.title),
           description: Cl.stringUtf8(milestone.description),
-          amount: Cl.uint(milestone.amount),
-          deadline: Cl.uint(milestone.deadline),
+          amount: Cl.uint(milestone.amount * 1000000), // Convert to microSTX
+          ...(milestone.deadline ? { deadline: Cl.uint(milestone.deadline) } : {}),
         })
       );
 
@@ -309,61 +462,99 @@ export class MilestoneContractService {
         Cl.list(milestoneArgs),
       ];
 
-      return new Promise((resolve, reject) => {
-        openContractCall({
-          contractAddress: this.contractAddress,
-          contractName: this.contractName,
-          functionName: 'create-project',
-          functionArgs,
-          network: networkName,
-          postConditionMode: PostConditionMode.Allow,
-          onFinish: (data: any) => {
-            console.log('Project creation transaction:', data);
-            resolve(data);
-          },
-          onCancel: () => reject(new Error('User cancelled transaction')),
-        });
-      });
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'create-project',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Deny,
+        onFinish: (data: any) => {
+          console.log('Project creation transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
     } catch (error) {
       console.error('Error creating project:', error);
       throw error;
     }
   }
 
-  // Complete milestone
-  async completeMilestone({
+  // Select developer for project
+  async selectDeveloper({
     projectId,
-    milestoneId,
-    deliverableUrl,
+    developerAddress,
   }: {
     projectId: number;
-    milestoneId: number;
-    deliverableUrl: string;
+    developerAddress: string;
   }) {
     try {
       const functionArgs = [
-        Cl.uint(projectId),
-        Cl.uint(milestoneId),
-        Cl.stringUtf8(deliverableUrl),
+        uintCV(projectId),
+        standardPrincipalCV(developerAddress),
       ];
 
-      return new Promise((resolve, reject) => {
-        openContractCall({
-          contractAddress: this.contractAddress,
-          contractName: this.contractName,
-          functionName: 'complete-milestone',
-          functionArgs,
-          network: networkName,
-          postConditionMode: PostConditionMode.Allow,
-          onFinish: (data: any) => {
-            console.log('Milestone completion transaction:', data);
-            resolve(data);
-          },
-          onCancel: () => reject(new Error('User cancelled transaction')),
-        });
-      });
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'select-developer',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Developer selection transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
     } catch (error) {
-      console.error('Error completing milestone:', error);
+      console.error('Error selecting developer:', error);
+      throw error;
+    }
+  }
+
+  // Approve milestone completion
+  async approveMilestone({
+    projectId,
+    milestoneIndex,
+  }: {
+    projectId: number;
+    milestoneIndex: number;
+  }) {
+    try {
+      const functionArgs = [
+        uintCV(projectId),
+        uintCV(milestoneIndex),
+      ];
+
+      const options = {
+        contractAddress: this.contractAddress,
+        contractName: this.contractName,
+        functionName: 'approve-milestone',
+        functionArgs,
+        network,
+        postConditionMode: PostConditionMode.Allow,
+        onFinish: (data: any) => {
+          console.log('Milestone approval transaction:', data);
+          return data;
+        },
+        onCancel: () => {
+          throw new Error('User cancelled transaction');
+        },
+      };
+
+      return await openContractCall(options);
+    } catch (error) {
+      console.error('Error approving milestone:', error);
       throw error;
     }
   }
@@ -530,14 +721,16 @@ export class ParticipateContractService {
 
 export class ContractManager {
   private static instance: ContractManager;
-  
+
   public bountyService: BountyContractService;
-  public milestoneService: MilestoneContractService;
+  public grantService: GrantContractService;
+  public projectService: ProjectContractService;
   public participateService: ParticipateContractService;
 
   constructor() {
     this.bountyService = BountyContractService.getInstance();
-    this.milestoneService = MilestoneContractService.getInstance();
+    this.grantService = GrantContractService.getInstance();
+    this.projectService = ProjectContractService.getInstance();
     this.participateService = ParticipateContractService.getInstance();
   }
 

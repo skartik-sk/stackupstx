@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, DollarSign, Calendar, Users, Code, Shield, Zap, Wallet } from "lucide-react"
 import Link from "next/link"
-import { useWallet } from "@/contexts/WalletContextNew"
+import { useStacksWallet } from "@/components/auth/swp"
 import { useBountyContract } from "@/hooks/useContracts"
 import { useRouter } from "next/navigation"
 import { toast } from "react-hot-toast"
@@ -47,7 +47,7 @@ const categoryOptions = [
 ]
 
 export default function CreateBountyPage() {
-  const { isConnected, userAddress, connectWallet } = useWallet()
+  const { isWalletConnected, selectedAddress, connectWallet } = useStacksWallet()
   const { createBounty, loading: contractLoading } = useBountyContract()
   const router = useRouter()
 
@@ -94,7 +94,7 @@ export default function CreateBountyPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!isConnected || !userAddress) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first')
       return
     }
@@ -135,7 +135,7 @@ export default function CreateBountyPage() {
         title: formData.title,
         description: formData.description,
         amount: Number(formData.amount),
-        creator: userAddress,
+        creator: selectedAddress,
         deadline: formData.deadline,
         status: 'open',
         category: formData.category,
@@ -227,7 +227,7 @@ export default function CreateBountyPage() {
 
         <form onSubmit={handleSubmit} className="max-w-4xl">
           {/* Wallet Connection Check */}
-          {!isConnected && (
+          {!isWalletConnected && (
             <Card className="mb-6 border-orange-200 bg-orange-50">
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
@@ -251,13 +251,13 @@ export default function CreateBountyPage() {
           )}
 
           {/* Connected Wallet Info */}
-          {isConnected && userAddress && (
+          {isWalletConnected && selectedAddress && (
             <Card className="mb-6 border-green-200 bg-green-50">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                   <span className="text-green-800 text-sm font-medium">
-                    Connected as: {userAddress}
+                    Connected as: {selectedAddress}
                   </span>
                 </div>
               </CardContent>
@@ -533,7 +533,7 @@ export default function CreateBountyPage() {
               <Button 
                 type="button" 
                 onClick={nextStep} 
-                disabled={!isConnected}
+                disabled={!isWalletConnected}
                 className="bg-[#fc6431] hover:bg-[#e55a2b] text-white"
               >
                 Next
@@ -542,7 +542,7 @@ export default function CreateBountyPage() {
               <Button 
                 type="submit" 
                 className="bg-[#fc6431] hover:bg-[#e55a2b] text-white"
-                disabled={!isConnected || creating || contractLoading}
+                disabled={!isWalletConnected || creating || contractLoading}
               >
                 {creating || contractLoading ? 'Creating Bounty...' : 'Create Bounty'}
               </Button>

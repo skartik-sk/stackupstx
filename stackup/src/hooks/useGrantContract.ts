@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createGrantContract, GrantData } from '@/services/grantContract';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 
 export interface GrantContractData {
   title: string;
@@ -11,13 +11,13 @@ export interface GrantContractData {
 
 export function useGrantContract() {
   const [loading, setLoading] = useState(false);
-  const { userAddress } = useWallet();
+  const { selectedAddress } = useStacksWallet();
 
   const createGrant = async (grantData: GrantContractData) => {
     try {
       setLoading(true);
       
-      if (!userAddress) {
+      if (!selectedAddress) {
         throw new Error('User address not available. Please connect your wallet.');
       }
       
@@ -29,7 +29,7 @@ export function useGrantContract() {
         description: grantData.description,
         category: grantData.category,
         totalAmount: microStxAmount,
-      }, userAddress);
+      }, selectedAddress);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to create grant contract');

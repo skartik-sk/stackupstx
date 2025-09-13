@@ -160,9 +160,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setError('Failed to open wallet connection dialog');
       setIsLoading(false);
     }
-  };
-
-  // Disconnect wallet function
+  };  // Disconnect wallet function
   const disconnectWallet = () => {
     try {
       userSession.signUserOut();

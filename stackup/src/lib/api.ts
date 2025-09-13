@@ -1,5 +1,5 @@
 // API service for dynamic data fetching from backend
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://stackup-backend-omega.vercel.app';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://stackup-backend-4a2z9lasp-singupalli-kartiks-projects.vercel.app';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -80,22 +80,44 @@ export const bountiesApi = {
 
 // Grants API
 export const grantsApi = {
-  getAll: (params?: { status?: string; search?: string }) => {
+  getAll: (params?: { status?: string; category?: string; difficulty?: string; minFunding?: number; maxFunding?: number; page?: number; limit?: number; sortBy?: string; sortOrder?: string }) => {
     const queryParams = new URLSearchParams();
     if (params?.status) queryParams.append('status', params.status);
-    if (params?.search) queryParams.append('search', params.search);
-    
+    if (params?.category) queryParams.append('category', params.category);
+    if (params?.difficulty) queryParams.append('difficulty', params.difficulty);
+    if (params?.minFunding) queryParams.append('minFunding', params.minFunding.toString());
+    if (params?.maxFunding) queryParams.append('maxFunding', params.maxFunding.toString());
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+
     return apiRequest(`/api/grants?${queryParams}`);
   },
-  
+
   getById: (id: string) => apiRequest(`/api/grants/${id}`),
-  
+
   create: (grantData: any) => apiRequest('/api/grants', {
     method: 'POST',
     body: JSON.stringify(grantData),
   }),
-  
-  apply: (id: string, applicationData: { address: string; proposal: string }) => 
+
+  update: (id: string, grantData: any) => apiRequest(`/api/grants/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(grantData),
+  }),
+
+  delete: (id: string, creatorAddress: string) => apiRequest(`/api/grants/${id}?creatorAddress=${creatorAddress}`, {
+    method: 'DELETE',
+  }),
+
+  support: (id: string, supportData: { supporterAddress: string; amount: number }) =>
+    apiRequest(`/api/grants/${id}/support`, {
+      method: 'PUT',
+      body: JSON.stringify(supportData),
+    }),
+
+  apply: (id: string, applicationData: { applicantAddress: string; proposal: string }) =>
     apiRequest(`/api/grants/${id}/apply`, {
       method: 'PUT',
       body: JSON.stringify(applicationData),
@@ -104,26 +126,46 @@ export const grantsApi = {
 
 // Ideas API
 export const ideasApi = {
-  getAll: (params?: { status?: string; search?: string; sortBy?: string }) => {
+  getAll: (params?: { status?: string; category?: string; tags?: string; featured?: boolean; page?: number; limit?: number; sortBy?: string; sortOrder?: string }) => {
     const queryParams = new URLSearchParams();
     if (params?.status) queryParams.append('status', params.status);
-    if (params?.search) queryParams.append('search', params.search);
+    if (params?.category) queryParams.append('category', params.category);
+    if (params?.tags) queryParams.append('tags', params.tags);
+    if (params?.featured !== undefined) queryParams.append('featured', params.featured.toString());
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
-    
+    if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+
     return apiRequest(`/api/ideas?${queryParams}`);
   },
-  
+
   getById: (id: string) => apiRequest(`/api/ideas/${id}`),
-  
+
   create: (ideaData: any) => apiRequest('/api/ideas', {
     method: 'POST',
     body: JSON.stringify(ideaData),
   }),
-  
-  vote: (id: string, voteData: { address: string; voteType: 'up' | 'down' }) => 
+
+  update: (id: string, ideaData: any) => apiRequest(`/api/ideas/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(ideaData),
+  }),
+
+  delete: (id: string, creatorAddress: string) => apiRequest(`/api/ideas/${id}?creatorAddress=${creatorAddress}`, {
+    method: 'DELETE',
+  }),
+
+  vote: (id: string, voteData: { voterAddress: string; voteType: 'upvote' | 'downvote' | 'remove' }) =>
     apiRequest(`/api/ideas/${id}/vote`, {
-      method: 'POST',
+      method: 'PUT',
       body: JSON.stringify(voteData),
+    }),
+
+  addComment: (id: string, commentData: { authorAddress: string; content: string }) =>
+    apiRequest(`/api/ideas/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify(commentData),
     }),
 };
 
@@ -154,18 +196,35 @@ export const projectsApi = {
 // Users API
 export const usersApi = {
   getProfile: (address: string) => apiRequest(`/api/users/${address}`),
-  
-  updateProfile: (address: string, profileData: any) => 
+
+  updateProfile: (address: string, profileData: any) =>
     apiRequest(`/api/users/${address}`, {
       method: 'PUT',
       body: JSON.stringify(profileData),
     }),
-    
+
   authenticate: (authData: { stxAddress: string; btcAddress?: string; publicKey?: string }) =>
     apiRequest('/api/auth/wallet', {
       method: 'POST',
       body: JSON.stringify(authData),
     }),
+
+  trackApplication: (address: string) =>
+    apiRequest(`/api/users/${address}/application`, {
+      method: 'POST',
+    }),
+
+  getApplicationStatus: (address: string) =>
+    apiRequest(`/api/users/${address}/applications`),
+
+  getLeaderboard: (params?: { sortBy?: string; limit?: number; page?: number }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.page) queryParams.append('page', params.page.toString());
+
+    return apiRequest(`/api/users${queryParams ? `?${queryParams}` : ''}`);
+  },
 };
 
 // Health check

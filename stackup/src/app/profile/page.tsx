@@ -1,269 +1,165 @@
 "use client"
 
-import { useState } from "react"
-import { useWallet } from "@/contexts/WalletContextNew"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { CalendarDays, UserIcon, Wallet, TrendingUp, Award, Target } from "lucide-react"
 import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { useStacksWallet } from "@/components/auth/swp"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Copy } from "lucide-react"
 
 export default function ProfilePage() {
-  const { isAuthenticated, user, connectWallet } = useWallet()
-  const [activeTab, setActiveTab] = useState("overview")
+  const { isWalletConnected, selectedAddress, connectWallet } = useStacksWallet()
 
-  // If wallet not connected, show connect prompt
-  if (!isAuthenticated) {
+  if (!isWalletConnected) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <Wallet className="h-16 w-16 mx-auto mb-4 text-[#fc6431]" />
-            <CardTitle>Connect Your Wallet</CardTitle>
-            <CardDescription>
-              Connect your Stacks wallet to view your profile and activity.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button 
-              onClick={connectWallet}
-              className="w-full bg-[#fc6431] hover:bg-[#e55a2b] text-white"
-            >
-              Connect Wallet
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-2xl mx-auto text-center">
+          <h1 className="text-3xl font-bold mb-4">Connect Your Wallet</h1>
+          <p className="text-gray-600 mb-8">
+            Please connect your wallet to view your profile and participate in the StackUp ecosystem.
+          </p>
+          <Button onClick={connectWallet} size="lg" className="bg-[#fc6431] hover:bg-[#e55a2b]">
+            Connect Wallet
+          </Button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        {/* Profile Header */}
-        <div className="flex flex-col md:flex-row gap-8 mb-8">
-          <div className="flex-shrink-0">
-            <Avatar className="h-32 w-32">
-              <AvatarImage src={user?.profileData?.avatar} alt="Profile" />
-              <AvatarFallback className="text-2xl bg-[#fc6431] text-white">
-                <UserIcon className="h-16 w-16" />
+    <div className="container mx-auto px-4 py-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="bg-white rounded-xl shadow-sm border p-8 mb-8">
+          <div className="flex flex-col md:flex-row gap-6">
+            <Avatar className="w-24 h-24 mx-auto md:mx-0">
+              <AvatarImage src="/default-avatar.png" alt="Profile" />
+              <AvatarFallback className="bg-gradient-to-br from-[#fc6431] to-[#e55a2b] text-white text-2xl font-semibold">
+                {selectedAddress ? selectedAddress.slice(0, 2).toUpperCase() : 'SU'}
               </AvatarFallback>
             </Avatar>
-          </div>
-
-          <div className="flex-1">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h1 className="text-3xl font-bold mb-2">
-                  {user?.profileData?.name || user?.username || 'Stacks User'}
-                </h1>
-                <p className="text-muted-foreground mb-2">
-                  {user?.profileData?.bio || 'Welcome to StackUp! Complete your profile to get started.'}
-                </p>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarDays className="h-4 w-4" />
-                  Member since {new Date(user?.createdAt || Date.now()).toLocaleDateString()}
-                </div>
-              </div>
-              <Link href="/settings">
-                <Button variant="outline">Edit Profile</Button>
-              </Link>
-            </div>
-
-            {/* Wallet Address */}
-            <div className="mb-4">
-              <Badge variant="secondary" className="font-mono">
-                {user?.stxAddress}
-              </Badge>
-            </div>
-
-            {/* Skills */}
-            {user?.profileData?.skills && user.profileData.skills.length > 0 && (
+            
+            <div className="flex-1 text-center md:text-left">
               <div className="mb-4">
-                <h3 className="text-sm font-medium mb-2">Skills</h3>
-                <div className="flex flex-wrap gap-2">
-                  {user.profileData.skills.map((skill: string) => (
-                    <Badge key={skill} variant="outline" className="text-xs">
-                      {skill}
-                    </Badge>
-                  ))}
-                </div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  Stacks User
+                </h1>
+                <p className="text-gray-600 mb-4">
+                  Welcome to StackUp! Complete your profile to get started.
+                </p>
+                <p className="text-sm text-gray-500">
+                  Member since {new Date().toLocaleDateString()}
+                </p>
               </div>
-            )}
+
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <Badge variant="outline" className="flex items-center gap-1">
+                  <Copy className="h-3 w-3" />
+                  {selectedAddress}
+                </Badge>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <TrendingUp className="h-8 w-8 text-[#fc6431]" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-muted-foreground">Stacker Score</p>
-                  <p className="text-2xl font-bold">{user?.stackerScore || 0}</p>
-                </div>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Stacker Score</CardTitle>
+              <Badge variant="secondary">🏆</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">Getting started</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Award className="h-8 w-8 text-[#fc6431]" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-muted-foreground">Total Earned</p>
-                  <p className="text-2xl font-bold">{user?.totalEarned || 0} STX</p>
-                </div>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Earned</CardTitle>
+              <Badge variant="secondary">💰</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">0 STX</div>
+              <p className="text-xs text-muted-foreground">Start earning</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Target className="h-8 w-8 text-[#fc6431]" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-muted-foreground">Completed Projects</p>
-                  <p className="text-2xl font-bold">{user?.completedProjects || 0}</p>
-                </div>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Projects Completed</CardTitle>
+              <Badge variant="secondary">✅</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">Ready to build</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <UserIcon className="h-8 w-8 text-[#fc6431]" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-muted-foreground">Reputation</p>
-                  <p className="text-2xl font-bold">{user?.reputation || 0}</p>
-                </div>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Reputation</CardTitle>
+              <Badge variant="secondary">⭐</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">0</div>
+              <p className="text-xs text-muted-foreground">Build your rep</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Activity Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="bounties">Bounties</TabsTrigger>
-            <TabsTrigger value="ideas">Ideas</TabsTrigger>
-            <TabsTrigger value="projects">Projects</TabsTrigger>
-          </TabsList>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Create Opportunities</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/create/bounty">🎯 Create Bounty</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/create/project">🚀 Submit Project</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/create/grant">💡 Apply for Grant</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-          <TabsContent value="overview" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Welcome to StackUp!</CardTitle>
-                <CardDescription>
-                  Your journey in the Stacks ecosystem starts here. Complete your profile and start participating in bounties, sharing ideas, and building projects.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Link href="/bounties">
-                      <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <h3 className="font-semibold mb-2">Explore Bounties</h3>
-                          <p className="text-sm text-muted-foreground">Find and complete bounties to earn STX tokens</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                    
-                    <Link href="/ideas">
-                      <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <h3 className="font-semibold mb-2">Share Ideas</h3>
-                          <p className="text-sm text-muted-foreground">Submit innovative ideas and get community feedback</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                    
-                    <Link href="/grants">
-                      <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <h3 className="font-semibold mb-2">Apply for Grants</h3>
-                          <p className="text-sm text-muted-foreground">Get funding for your research and projects</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                    
-                    <Link href="/projects">
-                      <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <h3 className="font-semibold mb-2">View Projects</h3>
-                          <p className="text-sm text-muted-foreground">Discover and contribute to ongoing projects</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+          <Card>
+            <CardHeader>
+              <CardTitle>Explore Opportunities</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/bounties">🎯 Browse Bounties</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/projects">🚀 View Projects</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/grants">💰 Explore Grants</Link>
+              </Button>
+            </CardContent>
+          </Card>
 
-          <TabsContent value="bounties" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Your Bounties</CardTitle>
-                <CardDescription>Bounties you've created or applied to</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No bounties yet. Start by creating or applying to bounties!</p>
-                  <Link href="/bounties">
-                    <Button className="mt-4 bg-[#fc6431] hover:bg-[#e55a2b] text-white">
-                      Explore Bounties
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="ideas" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Your Ideas</CardTitle>
-                <CardDescription>Ideas you've submitted to the community</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No ideas submitted yet. Share your innovative ideas with the community!</p>
-                  <Link href="/create/idea">
-                    <Button className="mt-4 bg-[#fc6431] hover:bg-[#e55a2b] text-white">
-                      Submit an Idea
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="projects" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Your Projects</CardTitle>
-                <CardDescription>Projects you're working on or have contributed to</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No projects yet. Start contributing to existing projects or create your own!</p>
-                  <Link href="/projects">
-                    <Button className="mt-4 bg-[#fc6431] hover:bg-[#e55a2b] text-white">
-                      View Projects
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+          <Card>
+            <CardHeader>
+              <CardTitle>Community</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/ideas">💡 Share Ideas</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/help">❓ Get Help</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <Link href="/dashboard">📊 Dashboard</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   )

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import Link from 'next/link';
 import { Search, Lightbulb, TrendingUp, Heart, Calendar, DollarSign } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -35,7 +35,7 @@ export default function IdeasPage() {
   const [filter, setFilter] = useState<'all' | 'idea' | 'funded' | 'in-development' | 'launched'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   
-  const { isAuthenticated, user } = useWallet();
+  const { isWalletConnected, selectedAddress } = useStacksWallet();
 
   // Fetch ideas from backend
   const fetchIdeas = async () => {
@@ -69,7 +69,7 @@ export default function IdeasPage() {
   }, [filter, searchTerm]);
 
   const handleVoteIdea = async (ideaId: string) => {
-    if (!isAuthenticated || !user) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first');
       return;
     }
@@ -83,7 +83,7 @@ export default function IdeasPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          address: user.stxAddress,
+          address: selectedAddress,
         }),
       });
 
@@ -320,22 +320,22 @@ export default function IdeasPage() {
                           View Idea
                         </Link>
                       </Button>
-                      {isAuthenticated && user?.stxAddress !== idea.creator && (
+                      {isWalletConnected && selectedAddress !== idea.creator && (
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleVoteIdea(idea._id)}
-                          disabled={voting === idea._id || idea.votedUsers?.includes(user?.stxAddress || '')}
+                          disabled={voting === idea._id || idea.votedUsers?.includes(selectedAddress || '')}
                           className="px-3"
                         >
                           {voting === idea._id ? (
                             <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-[#fc6431]" />
                           ) : (
-                            <Heart className={`h-4 w-4 ${idea.votedUsers?.includes(user?.stxAddress || '') ? 'fill-red-500 text-red-500' : ''}`} />
+                            <Heart className={`h-4 w-4 ${idea.votedUsers?.includes(selectedAddress || '') ? 'fill-red-500 text-red-500' : ''}`} />
                           )}
                         </Button>
                       )}
-                      {!isAuthenticated && (
+                      {!isWalletConnected && (
                         <Button variant="outline" size="sm" className="px-3" disabled>
                           <Heart className="h-4 w-4" />
                         </Button>

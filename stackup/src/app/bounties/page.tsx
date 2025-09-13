@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useWallet } from '@/contexts/WalletContextNew';
+import { useStacksWallet } from '@/components/auth/swp';
 import Link from 'next/link';
 import { Search, Calendar, User, Target } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -34,7 +34,7 @@ export default function BountiesPage() {
   const [error, setError] = useState<string | null>(null);
   const [applying, setApplying] = useState<string | null>(null);
   
-  const { isAuthenticated, user } = useWallet();
+  const { isWalletConnected, selectedAddress } = useStacksWallet();
 
   // Fetch bounties from backend
   const fetchBounties = async () => {
@@ -69,7 +69,7 @@ export default function BountiesPage() {
   }, [filter, searchTerm]);
 
   const handleApplyToBounty = async (bountyId: string) => {
-    if (!isAuthenticated || !user) {
+    if (!isWalletConnected || !selectedAddress) {
       toast.error('Please connect your wallet first');
       return;
     }
@@ -83,7 +83,7 @@ export default function BountiesPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          address: user.stxAddress,
+          address: selectedAddress,
           proposal: 'Application submitted via UI',
         }),
       });
@@ -302,7 +302,7 @@ export default function BountiesPage() {
                           View Details
                         </Link>
                       </Button>
-                      {bounty.status === 'open' && isAuthenticated && user?.stxAddress !== bounty.creator && (
+                      {bounty.status === 'open' && isWalletConnected && selectedAddress !== bounty.creator && (
                         <Button
                           size="sm"
                           onClick={() => handleApplyToBounty(bounty._id)}
@@ -312,7 +312,7 @@ export default function BountiesPage() {
                           {applying === bounty._id ? 'Applying...' : 'Apply'}
                         </Button>
                       )}
-                      {!isAuthenticated && bounty.status === 'open' && (
+                      {!isWalletConnected && bounty.status === 'open' && (
                         <Button size="sm" variant="outline" className="flex-1" disabled>
                           Connect Wallet to Apply
                         </Button>
