@@ -112,8 +112,8 @@ export async function POST(request: NextRequest) {
         estimatedTime: metadata?.estimatedTime || '',
         requiredSkills: metadata?.requiredSkills || [],
         marketPotential: metadata?.marketPotential || 'medium',
-        feasibility: metadata.feasibility || 'medium',
-        ...metadata
+        feasibility: metadata?.feasibility || 'medium',
+        ...(metadata || {})
       }
     });
 

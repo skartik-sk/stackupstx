@@ -58,7 +58,7 @@ export async function PUT(
     await idea.save();
 
     // Return updated idea
-    const updatedIdea = await Idea.findById(params.id).populate('creator', 'displayName avatar');
+    const updatedIdea = await Idea.findById(params.id);
 
     return NextResponse.json({
       success: true,

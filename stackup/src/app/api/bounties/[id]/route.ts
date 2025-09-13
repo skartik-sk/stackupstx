@@ -10,8 +10,7 @@ export async function GET(
   try {
     await dbConnect();
 
-    const bounty = await Bounty.findById(params.id)
-      .populate('creator', 'displayName avatar');
+    const bounty = await Bounty.findById(params.id);
 
     if (!bounty) {
       return NextResponse.json(
@@ -66,7 +65,7 @@ export async function PUT(
       params.id,
       body,
       { new: true }
-    ).populate('creator', 'displayName avatar');
+    );
 
     return NextResponse.json({
       success: true,

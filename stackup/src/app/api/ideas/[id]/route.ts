@@ -10,8 +10,7 @@ export async function GET(
   try {
     await dbConnect();
 
-    const idea = await Idea.findById(params.id)
-      .populate('creator', 'displayName avatar');
+    const idea = await Idea.findById(params.id);
 
     if (!idea) {
       return NextResponse.json(
@@ -66,7 +65,7 @@ export async function PUT(
       params.id,
       body,
       { new: true }
-    ).populate('creator', 'displayName avatar');
+    );
 
     return NextResponse.json({
       success: true,

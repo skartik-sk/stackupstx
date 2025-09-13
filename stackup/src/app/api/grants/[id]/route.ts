@@ -10,8 +10,7 @@ export async function GET(
   try {
     await dbConnect();
 
-    const grant = await Grant.findById(params.id)
-      .populate('creator', 'displayName avatar');
+    const grant = await Grant.findById(params.id);
 
     if (!grant) {
       return NextResponse.json(
@@ -63,7 +62,7 @@ export async function PUT(
       params.id,
       body,
       { new: true }
-    ).populate('creator', 'displayName avatar');
+    );
 
     return NextResponse.json({
       success: true,

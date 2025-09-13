@@ -59,7 +59,7 @@ export function useBountyContract() {
           rewardAmount: bountyData.rewardAmount,
         });
 
-        // Return a simulated result for frontend compatibility
+        // Return simulated result for frontend compatibility
         return {
           success: true,
           txId: `contract_${Date.now()}`,

@@ -67,7 +67,7 @@ export async function PUT(
     }
 
     // Return updated bounty
-    const updatedBounty = await Bounty.findById(params.id).populate('creator', 'displayName avatar');
+    const updatedBounty = await Bounty.findById(params.id);
 
     return NextResponse.json({
       success: true,

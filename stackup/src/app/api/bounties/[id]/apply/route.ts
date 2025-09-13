@@ -59,7 +59,7 @@ export async function PUT(
     await bounty.save();
 
     // Return updated bounty with applications
-    const updatedBounty = await Bounty.findById(params.id).populate('creator', 'displayName avatar');
+    const updatedBounty = await Bounty.findById(params.id);
 
     return NextResponse.json({
       success: true,
