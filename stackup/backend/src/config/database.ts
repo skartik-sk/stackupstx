@@ -4,14 +4,21 @@ export const connectDatabase = async (): Promise<void> => {
   try {
     const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/stackup-dev'
     
-    // MongoDB connection options with proper SSL handling
+    console.log('🔌 Attempting to connect to MongoDB...')
+    console.log('📍 URI:', mongoUri.replace(/\/\/.*@/, '//***:***@')) // Hide credentials in logs
+    
+    // Determine if we're connecting to local MongoDB or remote
+    const isLocalMongo = mongoUri.includes('localhost') || mongoUri.includes('127.0.0.1')
+    
+        // MongoDB connection options with proper SSL handling
     const options = {
       dbName: 'stackup',
-      ssl: true,
       retryWrites: true,
-      connectTimeoutMS: 10000,
-      socketTimeoutMS: 45000,
-      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 30000, // Increased from 10000 to 30000 (30 seconds)
+      socketTimeoutMS: 60000,  // Increased from 45000 to 60000 (60 seconds)
+      serverSelectionTimeoutMS: 10000, // Increased from 5000 to 10000 (10 seconds)
+      maxPoolSize: 10,
+      bufferCommands: false,
     }
     
     await mongoose.connect(mongoUri, options)

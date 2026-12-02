@@ -24,7 +24,7 @@ const PORT = process.env.PORT || 3001
 // Security middleware
 app.use(helmet())
 app.use(cors({
-  origin: ['http://localhost:3000','https://stackup.skartik.xyz'], // Allow all origins for now - in production you might want to restrict this
+  origin: ['http://localhost:3000','https://stackup.skartik.xyz','https://stackup-mu.vercel.app'], // Allow all origins for now - in production you might want to restrict this
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -86,15 +86,31 @@ app.use(errorHandler)
 // Database connection and server startup
 const startServer = async () => {
   try {
-    // Always try to connect to database first
-    try {
-      await connectDatabase()
-      console.log('✅ Database connected successfully')
-    } catch (dbError) {
-      console.warn('⚠️  Database connection failed - using in-memory storage')
-      console.warn('Database error:', (dbError as Error).message)
-      // Initialize in-memory database with sample data
-      await memoryDb.initialize()
+    // Always try to connect to database first with retry logic
+    let dbConnected = false
+    const maxRetries = 3
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`🔄 Database connection attempt ${attempt}/${maxRetries}`)
+        await connectDatabase()
+        console.log('✅ Database connected successfully')
+        dbConnected = true
+        break
+      } catch (dbError) {
+        console.warn(`❌ Database connection attempt ${attempt} failed:`, (dbError as Error).message)
+        
+        if (attempt === maxRetries) {
+          console.warn('⚠️  All database connection attempts failed - using in-memory storage')
+          // Initialize in-memory database with sample data
+          await memoryDb.initialize()
+        } else {
+          // Wait before retrying (exponential backoff)
+          const waitTime = Math.pow(2, attempt) * 1000 // 2s, 4s, 8s
+          console.log(`⏳ Waiting ${waitTime/1000}s before retry...`)
+          await new Promise(resolve => setTimeout(resolve, waitTime))
+        }
+      }
     }
     
     // Only start server if not in Vercel serverless environment
@@ -102,6 +118,7 @@ const startServer = async () => {
       app.listen(PORT, () => {
         console.log(`🚀 Server running on port ${PORT}`)
         console.log(`📱 Environment: ${process.env.NODE_ENV || 'development'}`)
+        console.log(`🗄️  Database: ${dbConnected ? 'MongoDB' : 'In-Memory'}`)
         console.log(`🌐 CORS enabled for: http://localhost:3000`)
         console.log(`💡 Access at: http://localhost:${PORT}/health`)
       })
